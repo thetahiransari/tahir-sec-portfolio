@@ -1,6 +1,6 @@
 {
   "name": "tahir-portfolio",
-  "version": "1.0.0",
+  "version": "1.5.1",
   "private": true,
   "description": "Tahir Asif Ansari — Cyber Security & DFIR Portfolio with Admin Blog & Events CMS",
   "main": "server.js",

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check script.js
+          node --check public-cms.js
+          node --check admin.js
+          node --check firebase-client.js
+
+      - name: Validate JSON files
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of ["package.json", "firebase-blueprint.json", "firebase-applet-config.example.json", "site.webmanifest"]) {
+              JSON.parse(fs.readFileSync(f, "utf8"));
+              console.log("Valid JSON:", f);
+            }
+          '
+
+      - name: Verify VERSION matches package.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const ver = fs.readFileSync("VERSION", "utf8").trim();
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            if (ver !== pkg) {
+              console.error(`Version mismatch: VERSION=${ver}, package.json=${pkg}`);
+              process.exit(1);
+            }
+            console.log("Version synced:", ver);
+          '

@@ -2,7 +2,7 @@
 
 Forensic Case Dossier portfolio of **Tahir Asif Ansari** — B.Sc. IT '26 graduate, Cyber Security & DFIR enthusiast, **GDG Mumbai** Member, and **NVIDIA Developer Group** Member.
 
-- **Current Version:** `1.5.0` (see [`VERSION`](./VERSION) and [`CHANGELOG.md`](./CHANGELOG.md))
+- **Current Version:** `1.5.1` (see [`VERSION`](./VERSION) and [`CHANGELOG.md`](./CHANGELOG.md))
 - **Design System:** Matte Ink (`#0b0b0c`), Warm Paper (`#f5f0e8`), Deep Crimson (`#8e1b21`), Blush Rose (`#f19bc2`)
 
 ## Features
