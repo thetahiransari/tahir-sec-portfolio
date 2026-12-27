@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b0b0c" />
+  <title>Admin Studio — Tahir Asif Ansari</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b0c'/%3E%3Crect x='5' y='5' width='54' height='54' fill='none' stroke='%23f19bc2' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Impact,Arial,sans-serif' font-size='26' fill='%23f5f0e8'%3ETS%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="adm-nav">
+    <div class="adm-wrap adm-nav-inner">
+      <a class="adm-brand" href="/">TAHIR<span>.SEC</span> <small>ADMIN STUDIO</small></a>
+      <div class="adm-nav-right">
+        <a class="adm-link" href="/">&larr; Live Portfolio</a>
+        <span class="adm-user" id="auth-user"></span>
+        <button class="adm-btn adm-btn-outline adm-hidden" id="signout-btn" type="button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="adm-wrap adm-main">
+    <div class="adm-alert adm-hidden" id="adm-alert" role="alert"></div>
+    <div class="adm-toast adm-hidden" id="adm-toast" role="status" aria-live="polite"></div>
+
+    <!-- Sign-in View -->
+    <section class="adm-auth-card" id="auth-gate">
+      <p class="adm-kicker">OWNER ACCESS ONLY &middot; LOCKED</p>
+      <h1>Publish Blogs &amp; Events</h1>
+      <p class="adm-muted">Restricted to the single verified portfolio owner Google account only. Any other Google account is blocked from creating, editing, or deleting posts and events.</p>
+      <div class="adm-auth-actions">
+        <button class="adm-btn adm-btn-rose" id="signin-btn" type="button">Sign in with Google</button>
+        <a class="adm-btn adm-btn-outline adm-hidden" id="open-browser-link" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+      </div>
+    </section>
+
+    <!-- Unauthorized Account View -->
+    <section class="adm-auth-card adm-hidden" id="unauth-gate">
+      <p class="adm-kicker">ACCESS DENIED</p>
+      <h1>Unauthorized Account</h1>
+      <p class="adm-muted">This Google account (<strong id="unauth-email"></strong>) does not have publishing permissions for this portfolio. Sign out and sign in with the owner account.</p>
+      <button class="adm-btn adm-btn-rose" id="unauth-signout-btn" type="button">Sign Out &amp; Switch Account</button>
+    </section>
+
+    <!-- Authenticated Studio -->
+    <section class="adm-hidden" id="studio">
+      <div class="adm-tabs" role="tablist">
+        <button class="adm-tab active" type="button" data-tab="posts" role="tab" aria-selected="true">Blog Posts <span id="tab-posts-cnt">(0)</span></button>
+        <button class="adm-tab" type="button" data-tab="events" role="tab" aria-selected="false">Events &amp; Photos <span id="tab-events-cnt">(0)</span></button>
+      </div>
+
+      <!-- POSTS PANEL -->
+      <div class="adm-panel" id="panel-posts">
+        <div class="adm-grid">
+          <form class="adm-form" id="post-form">
+            <div class="adm-form-head">
+              <h2 id="post-form-title">New Blog Post</h2>
+              <button class="adm-link-btn adm-hidden" type="button" id="post-cancel-edit">Cancel Edit</button>
+            </div>
+            <input type="hidden" id="post-id" />
+
+            <label>Title *
+              <input type="text" id="post-title" required maxlength="140" placeholder="e.g. Analyzing a Suspicious PCAP in Wireshark" />
+            </label>
+
+            <div class="adm-row-2">
+              <label>Topic Tag *
+                <input type="text" id="post-tag" required maxlength="40" placeholder="e.g. DFIR · Network" />
+              </label>
+              <label>Visibility
+                <select id="post-public">
+                  <option value="true">Published (Live)</option>
+                  <option value="false">Draft (Private)</option>
+                </select>
+              </label>
+            </div>
+
+            <label>Short Excerpt *
+              <input type="text" id="post-excerpt" required maxlength="320" placeholder="One concise line shown before expanding." />
+            </label>
+
+            <label>Article Content * (blank line = new paragraph)
+              <textarea id="post-content" required maxlength="12000" rows="7" placeholder="Write your real lab steps, observations, and lessons learned..."></textarea>
+            </label>
+
+            <label>Key Check / Takeaway (optional)
+              <input type="text" id="post-takeaway" maxlength="240" placeholder="e.g. Verify file hash before opening evidence." />
+            </label>
+
+            <label>Cover Image (optional — auto-compressed)
+              <input type="file" id="post-cover-input" accept="image/*" />
+              <div class="adm-preview adm-hidden" id="post-cover-preview">
+                <img id="post-cover-img" alt="Post cover preview" />
+                <button class="adm-link-btn" type="button" id="post-cover-clear">Remove Image</button>
+              </div>
+            </label>
+
+            <button class="adm-btn adm-btn-rose" type="submit" id="post-submit">Publish Blog Post</button>
+          </form>
+
+          <div class="adm-list-col">
+            <h2>Saved Posts</h2>
+            <div class="adm-list" id="posts-list">
+              <p class="adm-muted">No custom posts yet. Publish your first field note!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EVENTS PANEL -->
+      <div class="adm-panel adm-hidden" id="panel-events">
+        <div class="adm-grid">
+          <form class="adm-form" id="event-form">
+            <div class="adm-form-head">
+              <h2 id="event-form-title">Add Conference / Event</h2>
+              <button class="adm-link-btn adm-hidden" type="button" id="event-cancel-edit">Cancel Edit</button>
+            </div>
+            <input type="hidden" id="event-id" />
+
+            <label>Event Name *
+              <input type="text" id="event-title" required maxlength="140" placeholder="e.g. Nullcon Goa 2027" />
+            </label>
+
+            <div class="adm-row-2">
+              <label>Display Date *
+                <input type="text" id="event-date-label" required maxlength="40" placeholder="e.g. MAR 05, 2027" />
+              </label>
+              <label>Sort Date *
+                <input type="date" id="event-sort-date" required />
+              </label>
+            </div>
+
+            <div class="adm-row-2">
+              <label>Category *
+                <select id="event-category" required>
+                  <option value="security">Security &amp; Infra</option>
+                  <option value="tech">Dev, AI &amp; Data</option>
+                  <option value="industry">Industry &amp; Edu</option>
+                </select>
+              </label>
+              <label>Badge Label *
+                <input type="text" id="event-badge" required maxlength="30" placeholder="e.g. Security" />
+              </label>
+            </div>
+
+            <label>Location &amp; Takeaway *
+              <textarea id="event-desc" required maxlength="320" rows="3" placeholder="e.g. Mumbai · Hands-on web security sessions and networking."></textarea>
+            </label>
+
+            <label>Visibility
+              <select id="event-public">
+                <option value="true">Published (Live)</option>
+                <option value="false">Draft (Private)</option>
+              </select>
+            </label>
+
+            <label>Event Photo (optional — auto-compressed)
+              <input type="file" id="event-photo-input" accept="image/*" />
+              <div class="adm-preview adm-hidden" id="event-photo-preview">
+                <img id="event-photo-img" alt="Event photo preview" />
+                <button class="adm-link-btn" type="button" id="event-photo-clear">Remove Photo</button>
+              </div>
+            </label>
+
+            <label>Certificate Image (optional — auto-compressed)
+              <input type="file" id="event-cert-input" accept="image/*" />
+              <div class="adm-preview adm-hidden" id="event-cert-preview">
+                <img id="event-cert-img" alt="Certificate preview" />
+                <button class="adm-link-btn" type="button" id="event-cert-clear">Remove Certificate</button>
+              </div>
+            </label>
+
+            <button class="adm-btn adm-btn-rose" type="submit" id="event-submit">Save Event</button>
+          </form>
+
+          <div class="adm-list-col">
+            <h2>Saved Events</h2>
+            <div class="adm-list" id="events-list">
+              <p class="adm-muted">No custom events yet. Add your next conference or upload a photo!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="admin.js?v=2"></script>
+</body>
+</html>

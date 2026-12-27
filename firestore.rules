@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection /posts/{postId}:
+//   title: string (1..140), tag: string (1..40), excerpt: string (1..320),
+//   content: string (1..12000), takeaway: string (0..240),
+//   coverImage: string ("" or base64 webp/jpeg/png data URI <= 500000 chars),
+//   isPublic: bool, ownerId: string (immutable, == admin uid),
+//   createdAt: timestamp (immutable, == request.time on create),
+//   updatedAt: timestamp (== request.time on create/update)
+// - Collection /events/{eventId}:
+//   title: string (1..140), dateLabel: string (1..40), sortDate: string (YYYY-MM-DD),
+//   category: string ('security' | 'tech' | 'industry'), badgeLabel: string (1..30),
+//   description: string (1..320),
+//   photoDataUrl: string ("" or base64 webp/jpeg/png data URI <= 500000 chars),
+//   certDataUrl: string ("" or base64 webp/jpeg/png data URI <= 500000 chars),
+//   isPublic: bool, ownerId: string (immutable, == admin uid),
+//   createdAt: timestamp (immutable, == request.time on create),
+//   updatedAt: timestamp (== request.time on create/update)
+//
+// Access Matrix:
+// - /posts/{postId}:
+//   get/list: public if resource.data.isPublic == true; admin for all (incl. drafts)
+//   create: verified owner admin (ownerId == request.auth.uid)
+//   update: verified owner admin (ownerId, createdAt immutable)
+//   delete: verified owner admin
+// - /events/{eventId}:
+//   get/list: public if resource.data.isPublic == true; admin for all (incl. drafts)
+//   create: verified owner admin (ownerId == request.auth.uid)
+//   update: verified owner admin (ownerId, createdAt immutable)
+//   delete: verified owner admin
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'OWNER_EMAIL_HERE@example.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidDataImageOrEmpty(val) {
+      return val is string
+        && val.size() <= 500000
+        && (val == '' || val.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll(['title', 'tag', 'excerpt', 'content', 'takeaway', 'coverImage', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'tag', 'excerpt', 'content', 'takeaway', 'coverImage', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40
+        && data.excerpt is string && data.excerpt.size() >= 1 && data.excerpt.size() <= 320
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 12000
+        && data.takeaway is string && data.takeaway.size() <= 240
+        && isValidDataImageOrEmpty(data.coverImage)
+        && data.isPublic is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEventEntry(data) {
+      return data.keys().hasAll(['title', 'dateLabel', 'sortDate', 'category', 'badgeLabel', 'description', 'photoDataUrl', 'certDataUrl', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'dateLabel', 'sortDate', 'category', 'badgeLabel', 'description', 'photoDataUrl', 'certDataUrl', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40
+        && data.sortDate is string && data.sortDate.size() == 10 && data.sortDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.category is string && data.category in ['security', 'tech', 'industry']
+        && data.badgeLabel is string && data.badgeLabel.size() >= 1 && data.badgeLabel.size() <= 30
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 320
+        && isValidDataImageOrEmpty(data.photoDataUrl)
+        && isValidDataImageOrEmpty(data.certDataUrl)
+        && data.isPublic is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /posts/{postId} {
+      allow get, list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidBlogPost(request.resource.data);
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidBlogPost(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow get, list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidEventEntry(request.resource.data);
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidEventEntry(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Secrets & local environment / Google Cloud / Firebase configs
+.env
+.env.*
+.firebaserc
+firebase-applet-config.json
+*.pem
+*.key
+
+# Build archives & OS files
+*.zip
+.DS_Store
+Thumbs.db
+*.log
