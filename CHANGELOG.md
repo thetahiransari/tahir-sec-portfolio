@@ -9,6 +9,16 @@ Format follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 
 ---
 
+## [1.5.1] - 2026-12-27
+### Changed
+- Updated `CASE-04` and GitHub Dashboard (`#github`) fallback cards to link directly to `tahir-sec-portfolio` (replacing archived `Portfolio---V1`) and showcase `wedding-manager-pwa`.
+- Synced static repository count (`17` public / `15` original / `2` forked) and detected language distribution (`HTML (4)`, `JavaScript (2)`, `CSS (1)`), plus `og:description`.
+- Synced `package.json` version with `VERSION` (`1.5.1`).
+### Added
+- `LICENSE` (MIT), `SECURITY.md` responsible disclosure policy, `.github/workflows/ci.yml` syntax/version verification workflow, and `.github/dependabot.yml`.
+
+---
+
 ## [1.5.0] - 2026-12-27
 ### Added
 - **GDG Mumbai** (full chapter name, joined `07 Dec 2026`) and **NVIDIA Developer Group — Member** across:
